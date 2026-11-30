@@ -64,6 +64,12 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         setWindowTitle(windowTitle);
     }
 
+    // Let the wallpaper show through the page list and log/editor widgets.
+    setStyleSheet(QStringLiteral(
+        "QListView, QTreeView, QTableView, QPlainTextEdit, QTextEdit { background-color: transparent; }"
+        "QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }"
+        "QLineEdit#searchBar { background: transparent; border: 1px solid rgba(0, 0, 0, 60); border-radius: 3px; }"));
+
     // Add page container
     {
         auto provider = std::make_shared<InstancePageProvider>(m_instance);
@@ -253,9 +259,6 @@ void InstanceWindow::paintEvent(QPaintEvent* event)
     const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
     const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
     painter.drawPixmap(offset, m_scaledWallpaper);
-
-    const int veilPercent = qBound(0, APPLICATION->settings()->get("WallpaperVeil").toInt(), 100);
-    painter.fillRect(rect(), QColor(255, 255, 255, veilPercent * 255 / 100));
 }
 
 bool InstanceWindow::saveAll()
