@@ -41,6 +41,9 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QPixmap>
+
+class QPainter;
 #include <QProcess>
 #include <QTimer>
 
@@ -76,7 +79,6 @@ class MainWindow : public QMainWindow {
 
     void checkInstancePathForProblems();
 
-    void updatesAllowedChanged(bool allowed);
 
     void processURLs(QList<QUrl> urls);
    signals:
@@ -84,11 +86,10 @@ class MainWindow : public QMainWindow {
 
    protected:
     QMenu* createPopupMenu() override;
+    void paintEvent(QPaintEvent* event) override;
 
    private slots:
-    void onCatToggled(bool);
 
-    void onCatChanged(int);
 
     void on_actionAbout_triggered();
 
@@ -113,7 +114,6 @@ class MainWindow : public QMainWindow {
 
     void on_actionViewIconThemeFolder_triggered();
     void on_actionViewWidgetThemeFolder_triggered();
-    void on_actionViewCatPackFolder_triggered();
     void on_actionViewIconsFolder_triggered();
     void on_actionViewLogsFolder_triggered();
     void on_actionViewJavaFolder_triggered();
@@ -125,7 +125,6 @@ class MainWindow : public QMainWindow {
 
     void refreshInstances();
 
-    void checkForUpdates();
 
     void on_actionSettings_triggered();
 
@@ -220,8 +219,6 @@ class MainWindow : public QMainWindow {
     void updateInstanceToolBarOrientation(Qt::Orientation orientation);
 
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
-    void setCatBackground(bool enabled);
-    void updateCatState();
     void updateInstanceToolIcon(QString new_icon);
     void setSelectedInstanceById(const QString& id);
     void updateStatusCenter();
@@ -234,6 +231,11 @@ class MainWindow : public QMainWindow {
 
    private:
     Ui::MainWindow* ui;
+    void paintWallpaper(QPainter& painter);
+    void applyToolbarVeil();
+    QPixmap m_wallpaper;
+    QPixmap m_scaledWallpaper;
+    QSize m_scaledWallpaperSize;
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;
@@ -243,7 +245,6 @@ class MainWindow : public QMainWindow {
     QToolButton* m_changeIconButton = nullptr;
     QAction* m_instanceToolBarTopSeparator = nullptr;
     QAction* m_instanceInfoWidget = nullptr;
-    QAction* m_catSeparator = nullptr;
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;

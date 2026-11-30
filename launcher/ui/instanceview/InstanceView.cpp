@@ -49,7 +49,6 @@
 #include <QtMath>
 
 #include "VisualGroup.h"
-#include "ui/themes/CatPainter.h"
 #include "ui/themes/ThemeManager.h"
 
 #include <Application.h>
@@ -61,7 +60,6 @@ InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     setAcceptDrops(true);
     setAutoScroll(true);
-    setPaintCat(APPLICATION->settings()->get("TheCat").toBool());
     connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
 }
@@ -70,9 +68,6 @@ InstanceView::~InstanceView()
 {
     qDeleteAll(m_groups);
     m_groups.clear();
-    if (m_cat) {
-        m_cat->deleteLater();
-    }
 }
 
 void InstanceView::setModel(QAbstractItemModel* model)
@@ -429,17 +424,35 @@ void InstanceView::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
-void InstanceView::setPaintCat(bool visible)
+void InstanceView::paintWallpaper(QPainter& painter, const QRect& rect)
 {
-    if (m_cat) {
-        disconnect(m_cat, &CatPainter::updateFrame, this, nullptr);
-        delete m_cat;
-        m_cat = nullptr;
+    if (m_wallpaper.isNull()) {
+        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
     }
-    if (visible) {
-        m_cat = new CatPainter(APPLICATION->themeManager()->getCatPack(), this);
-        connect(m_cat, &CatPainter::updateFrame, this, [this] { viewport()->update(); });
+
+    QWidget* top = window();
+    if (m_wallpaper.isNull() || !top || rect.isEmpty()) {
+        return;
     }
+
+    // Align with the copy painted by MainWindow so the artwork is continuous across the window.
+    const qreal dpr = top->devicePixelRatioF();
+    const QSize targetSize = top->size() * dpr;
+    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
+        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        m_scaledWallpaper.setDevicePixelRatio(dpr);
+        m_scaledWallpaperSize = targetSize;
+    }
+
+    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
+    const QPoint windowOffset((top->width() - wallpaperSize.width()) / 2, (top->height() - wallpaperSize.height()) / 2);
+    const QPoint viewportOrigin = viewport()->mapTo(top, QPoint(0, 0));
+
+    painter.drawPixmap(windowOffset - viewportOrigin, m_scaledWallpaper);
+
+    // Wash the artwork out a bit so the (dark) instance names stay readable on it.
+    const int veilPercent = qBound(0, APPLICATION->settings()->get("WallpaperVeil").toInt(), 100);
+    painter.fillRect(rect, QColor(255, 255, 255, veilPercent * 255 / 100));
 }
 
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
@@ -448,9 +461,8 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
     QPainter painter(this->viewport());
 
-    if (m_cat) {
-        m_cat->paint(&painter, this->viewport()->rect());
-    }
+    paintWallpaper(painter, this->viewport()->rect());
+
 
     QStyleOptionViewItem option;
     initViewItemOption(&option);
@@ -961,10 +973,10 @@ int InstanceView::verticalOffset() const
     return verticalScrollBar()->value();
 }
 
-void InstanceView::scrollContentsBy(int dx, int dy)
+void InstanceView::scrollContentsBy([[maybe_unused]] int dx, [[maybe_unused]] int dy)
 {
-    scrollDirtyRegion(dx, dy);
-    viewport()->scroll(dx, dy);
+    // The wallpaper is fixed to the viewport, so a full repaint keeps it in place while scrolling.
+    viewport()->update();
 }
 
 void InstanceView::scrollTo(const QModelIndex& index, ScrollHint hint)

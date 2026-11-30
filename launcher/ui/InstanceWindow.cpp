@@ -40,6 +40,7 @@
 #include <QCloseEvent>
 #include <QHBoxLayout>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTimer>
@@ -225,6 +226,36 @@ void InstanceWindow::closeEvent(QCloseEvent* event)
     APPLICATION->settings()->set("ConsoleWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));
     emit isClosing();
     event->accept();
+}
+
+void InstanceWindow::paintEvent(QPaintEvent* event)
+{
+    QMainWindow::paintEvent(event);
+
+    if (m_wallpaper.isNull()) {
+        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
+    }
+
+    if (m_wallpaper.isNull() || size().isEmpty()) {
+        return;
+    }
+
+    QPainter painter(this);
+
+    const qreal dpr = devicePixelRatioF();
+    const QSize targetSize = size() * dpr;
+    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
+        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        m_scaledWallpaper.setDevicePixelRatio(dpr);
+        m_scaledWallpaperSize = targetSize;
+    }
+
+    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
+    const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
+    painter.drawPixmap(offset, m_scaledWallpaper);
+
+    const int veilPercent = qBound(0, APPLICATION->settings()->get("WallpaperVeil").toInt(), 100);
+    painter.fillRect(rect(), QColor(255, 255, 255, veilPercent * 255 / 100));
 }
 
 bool InstanceWindow::saveAll()

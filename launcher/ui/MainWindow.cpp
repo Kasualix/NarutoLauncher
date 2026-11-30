@@ -48,6 +48,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QPainter>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QVariant>
@@ -91,7 +92,6 @@
 #include <net/NetJob.h>
 #include <news/NewsChecker.h>
 #include <tools/BaseProfiler.h>
-#include <updater/ExternalUpdater.h>
 #include "InstanceWindow.h"
 
 #include "ui/dialogs/AboutDialog.h"
@@ -157,6 +157,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     setAccessibleName(BuildConfig.LAUNCHER_DISPLAYNAME);
 #endif
 
+    // Let the wallpaper show through the top and side toolbars, with a white veil so dark text stays readable.
+    applyToolbarVeil();
+
     // instance toolbar stuff
     {
         connect(ui->instanceToolBar, &QToolBar::orientationChanged, this, &MainWindow::updateInstanceToolBarOrientation);
@@ -216,7 +219,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         helpMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionHelpButton));
         ui->actionHelpButton->setMenu(new QMenu(this));
         ui->actionHelpButton->menu()->addActions(ui->helpMenu->actions());
-        ui->actionHelpButton->menu()->removeAction(ui->actionCheckUpdate);
         helpMenuButton->setPopupMode(QToolButton::InstantPopup);
 
         auto accountMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton));
@@ -235,8 +237,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         ui->actionMATRIX->setVisible(!BuildConfig.MATRIX_URL.isEmpty());
         ui->actionDISCORD->setVisible(!BuildConfig.DISCORD_URL.isEmpty());
         ui->actionREDDIT->setVisible(!BuildConfig.SUBREDDIT_URL.isEmpty());
-
-        ui->actionCheckUpdate->setVisible(APPLICATION->updaterEnabled());
 
         // disabled until we have an instance selected
         ui->instanceToolBar->setEnabled(false);
@@ -321,15 +321,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
         ui->horizontalLayout->addWidget(view);
     }
-    // The cat background
-    {
-        // set the cat action priority here so you can still see the action in qt designer
-        ui->actionCAT->setPriority(QAction::LowPriority);
-        m_catSeparator = ui->mainToolBar->insertSeparator(ui->actionCAT);
-        updateCatState();
-        connect(ui->actionCAT, &QAction::toggled, this, &MainWindow::onCatToggled);
-        connect(APPLICATION, &Application::currentCatChanged, this, &MainWindow::onCatChanged);
-    }
 
     // Togglable status bar
     {
@@ -396,20 +387,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         updateNewsLabel();
     }
 
-    if (APPLICATION->updaterEnabled()) {
-        bool updatesAllowed = APPLICATION->updatesAreAllowed();
-        updatesAllowedChanged(updatesAllowed);
-
-        connect(ui->actionCheckUpdate, &QAction::triggered, this, &MainWindow::checkForUpdates);
-
-        // set up the updater object.
-        auto updater = APPLICATION->updater();
-
-        if (updater) {
-            connect(updater, &ExternalUpdater::canCheckForUpdatesChanged, this, &MainWindow::updatesAllowedChanged);
-        }
-    }
-
     connect(ui->actionUndoTrashInstance, &QAction::triggered, this, &MainWindow::undoTrashInstance);
 
     setSelectedInstanceById(APPLICATION->settings()->get("SelectedInstance").toString());
@@ -460,6 +437,47 @@ void MainWindow::retranslateUi()
 }
 
 MainWindow::~MainWindow() {}
+
+void MainWindow::paintEvent(QPaintEvent* event)
+{
+    QMainWindow::paintEvent(event);
+
+    QPainter painter(this);
+    paintWallpaper(painter);
+}
+
+void MainWindow::paintWallpaper(QPainter& painter)
+{
+    if (m_wallpaper.isNull()) {
+        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
+    }
+
+    if (m_wallpaper.isNull() || size().isEmpty()) {
+        return;
+    }
+
+    const qreal dpr = devicePixelRatioF();
+    const QSize targetSize = size() * dpr;
+    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
+        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        m_scaledWallpaper.setDevicePixelRatio(dpr);
+        m_scaledWallpaperSize = targetSize;
+    }
+
+    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
+    const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
+    painter.drawPixmap(offset, m_scaledWallpaper);
+}
+
+void MainWindow::applyToolbarVeil()
+{
+    const int veilAlpha = qBound(0, APPLICATION->settings()->get("WallpaperVeil").toInt(), 100) * 255 / 100;
+    const QString translucentBar =
+        QStringLiteral("QToolBar { background-color: rgba(255, 255, 255, %1); border: none; }").arg(veilAlpha);
+    ui->mainToolBar->setStyleSheet(translucentBar);
+    ui->instanceToolBar->setStyleSheet(translucentBar);
+    ui->newsToolBar->setStyleSheet(translucentBar);
+}
 
 QMenu* MainWindow::createPopupMenu()
 {
@@ -703,14 +721,6 @@ void MainWindow::repopulateAccountsMenu()
     accountsButtonMenu->addActions(ui->accountsMenu->actions());
 }
 
-void MainWindow::updatesAllowedChanged(bool allowed)
-{
-    if (!APPLICATION->updaterEnabled()) {
-        return;
-    }
-    ui->actionCheckUpdate->setEnabled(allowed);
-}
-
 /*
  * Assumes the sender is a QAction
  */
@@ -805,34 +815,6 @@ void MainWindow::updateNewsLabel()
             ui->actionMoreNews->setVisible(false);
         }
     }
-}
-
-void MainWindow::onCatToggled(bool state)
-{
-    setCatBackground(state);
-    APPLICATION->settings()->set("TheCat", state);
-}
-
-void MainWindow::setCatBackground(bool enabled)
-{
-    view->setPaintCat(enabled);
-    view->viewport()->repaint();
-}
-
-void MainWindow::updateCatState()
-{
-    SettingsObject* settings = APPLICATION->settings();
-    const bool catEnabled = settings->get("EnableCat").toBool();
-    bool catVisible = settings->get("TheCat").toBool();
-    if (!catEnabled && catVisible) {
-        settings->set("TheCat", false);
-        catVisible = false;
-    }
-
-    ui->actionCAT->setVisible(catEnabled);
-    m_catSeparator->setVisible(catEnabled);
-    ui->actionCAT->setChecked(catVisible);
-    setCatBackground(catVisible);
 }
 
 void MainWindow::runModalTask(Task* task)
@@ -1349,11 +1331,6 @@ void MainWindow::on_actionViewWidgetThemeFolder_triggered()
     DesktopServices::openPath(APPLICATION->themeManager()->getApplicationThemesFolder().path(), true);
 }
 
-void MainWindow::on_actionViewCatPackFolder_triggered()
-{
-    DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path(), true);
-}
-
 void MainWindow::on_actionViewIconsFolder_triggered()
 {
     DesktopServices::openPath(APPLICATION->icons()->getDirectory(), true);
@@ -1379,15 +1356,6 @@ void MainWindow::refreshInstances()
     APPLICATION->instances()->loadList();
 }
 
-void MainWindow::checkForUpdates()
-{
-    if (APPLICATION->updaterEnabled()) {
-        APPLICATION->triggerUpdateCheck();
-    } else {
-        qWarning() << "Updater not set up. Cannot check for updates.";
-    }
-}
-
 void MainWindow::on_actionSettings_triggered()
 {
     APPLICATION->ShowGlobalSettings(this, "global-settings");
@@ -1401,7 +1369,7 @@ void MainWindow::globalSettingsClosed()
     updateLaunchButton();
     updateThemeMenu();
     updateStatusCenter();
-    updateCatState();
+    applyToolbarVeil();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed
     // but Prism Launcher exits abnormally, causing the window state to never be saved:
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
@@ -1475,11 +1443,6 @@ void MainWindow::newsButtonClicked()
     NewsDialog news_dialog(entries, this);
     news_dialog.toggleArticleList();
     news_dialog.exec();
-}
-
-void MainWindow::onCatChanged(int)
-{
-    setCatBackground(APPLICATION->settings()->get("TheCat").toBool());
 }
 
 void MainWindow::on_actionAbout_triggered()

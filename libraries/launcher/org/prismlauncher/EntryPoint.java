@@ -112,18 +112,12 @@ public final class EntryPoint {
             LegacyProxy.applyOnlineFixes(params);
 
             Launcher launcher;
-
-            switch (launcherType) {
-                case "standard":
-                    launcher = new StandardLauncher(params);
-                    break;
-
-                case "legacy":
-                    launcher = LegacyProxy.createLauncher(params);
-                    break;
-
-                default:
-                    throw new IllegalArgumentException("Invalid launcher type: " + launcherType);
+            if ("standard".equals(launcherType)) {
+                launcher = new StandardLauncher(params);
+            } else if ("legacy".equals(launcherType)) {
+                launcher = LegacyProxy.createLauncher(params);
+            } else {
+                throw new IllegalArgumentException("Invalid launcher type: " + launcherType);
             }
 
             launcher.launch();

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ui version="4.0">
  <class>LauncherPage</class>
  <widget class="QWidget" name="LauncherPage">
@@ -186,74 +186,6 @@
         </widget>
        </item>
        <item>
-        <widget class="QGroupBox" name="updateSettingsBox">
-         <property name="title">
-          <string>Updater</string>
-         </property>
-         <layout class="QGridLayout" name="gridLayout_2">
-          <item row="1" column="0">
-           <layout class="QHBoxLayout" name="horizontalLayout_2">
-            <item>
-             <widget class="QLabel" name="updateIntervalLabel">
-              <property name="text">
-               <string>How Often?</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QSpinBox" name="updateIntervalSpinBox">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="toolTip">
-               <string>Set to 0 to only check on launch</string>
-              </property>
-              <property name="specialValueText">
-               <string>On Launch</string>
-              </property>
-              <property name="suffix">
-               <string> hours</string>
-              </property>
-              <property name="prefix">
-               <string>Every </string>
-              </property>
-              <property name="minimum">
-               <number>0</number>
-              </property>
-              <property name="maximum">
-               <number>168</number>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <spacer name="horizontalSpacer">
-              <property name="orientation">
-               <enum>Qt::Orientation::Horizontal</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>0</width>
-                <height>0</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
-           </layout>
-          </item>
-          <item row="0" column="0" colspan="2">
-           <widget class="QCheckBox" name="autoUpdateCheckBox">
-            <property name="text">
-             <string>Check for updates automatically</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
         <widget class="QGroupBox" name="foldersBox">
          <property name="title">
           <string>Folders</string>
@@ -287,7 +219,7 @@
            </widget>
           </item>
           <item row="4" column="1">
-           <widget class="QLineEdit" name="javaDirTextBox"/>
+           <widget class="QLineEdit" name="javaDirTextBox" />
           </item>
           <item row="5" column="2">
            <widget class="QPushButton" name="skinsDirBrowseBtn">
@@ -321,7 +253,7 @@
            </widget>
           </item>
           <item row="3" column="1">
-           <widget class="QLineEdit" name="modsDirTextBox"/>
+           <widget class="QLineEdit" name="modsDirTextBox" />
           </item>
           <item row="3" column="2">
            <widget class="QPushButton" name="modsDirBrowseBtn">
@@ -331,10 +263,10 @@
            </widget>
           </item>
           <item row="10" column="1">
-           <widget class="QLineEdit" name="downloadsDirTextBox"/>
+           <widget class="QLineEdit" name="downloadsDirTextBox" />
           </item>
           <item row="0" column="1">
-           <widget class="QLineEdit" name="instDirTextBox"/>
+           <widget class="QLineEdit" name="instDirTextBox" />
           </item>
           <item row="0" column="0">
            <widget class="QLabel" name="labelInstDir">
@@ -370,7 +302,7 @@
            </widget>
           </item>
           <item row="2" column="1">
-           <widget class="QLineEdit" name="iconsDirTextBox"/>
+           <widget class="QLineEdit" name="iconsDirTextBox" />
           </item>
           <item row="10" column="2">
            <widget class="QPushButton" name="downloadsDirBrowseBtn">
@@ -393,10 +325,10 @@
            </widget>
           </item>
           <item row="5" column="1">
-           <widget class="QLineEdit" name="skinsDirTextBox"/>
+           <widget class="QLineEdit" name="skinsDirTextBox" />
           </item>
           <item row="1" column="1">
-           <widget class="QLineEdit" name="templateDirTextBox"/>
+           <widget class="QLineEdit" name="templateDirTextBox" />
           </item>
           <item row="1" column="2">
            <widget class="QPushButton" name="templateDirBrowseBtn">
@@ -415,7 +347,7 @@
          </property>
          <layout class="QVBoxLayout" name="additionalInstDirsLayout">
           <item>
-           <widget class="QListWidget" name="additionalInstDirsList"/>
+           <widget class="QListWidget" name="additionalInstDirsList" />
           </item>
           <item>
            <layout class="QHBoxLayout" name="additionalInstDirsBtnLayout">
@@ -490,7 +422,7 @@
           <item>
            <widget class="QLabel" name="metadataWarningLabel">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Warning&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;: Disabling mod metadata may also disable some QoL features, such as mod updating!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:600; color:#f5c211;"&gt;Warning&lt;/span&gt;&lt;span style=" color:#f5c211;"&gt;: Disabling mod metadata may also disable some QoL features, such as mod updating!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
@@ -816,8 +748,8 @@
   <tabstop>neverRenameDirBtn</tabstop>
   <tabstop>preferMenuBarCheckBox</tabstop>
   <tabstop>editInstanceOnDoubleClick</tabstop>
-  <tabstop>autoUpdateCheckBox</tabstop>
-  <tabstop>updateIntervalSpinBox</tabstop>
+  <tabstop />
+  <tabstop />
   <tabstop>instDirTextBox</tabstop>
   <tabstop>instDirBrowseBtn</tabstop>
   <tabstop>templateDirTextBox</tabstop>
@@ -849,10 +781,10 @@
   <tabstop>networkRetryLimitSpinBox</tabstop>
   <tabstop>timeoutSecondsSpinBox</tabstop>
  </tabstops>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
  <buttongroups>
-  <buttongroup name="sortingModeGroup"/>
-  <buttongroup name="renamingBehaviorGroup"/>
+  <buttongroup name="sortingModeGroup" />
+  <buttongroup name="renamingBehaviorGroup" />
  </buttongroups>
 </ui>

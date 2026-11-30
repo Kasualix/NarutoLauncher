@@ -112,7 +112,6 @@
 #include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
 
-#include "updater/ExternalUpdater.h"
 
 #include "tools/JProfiler.h"
 #include "tools/JVisualVM.h"
@@ -130,7 +129,6 @@
 #include <stdlib.h>
 #include "SysInfo.h"
 
-#include "updater/PrismExternalUpdater.h"
 
 #include <windows.h>
 
@@ -554,8 +552,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "Compiled for               :" << BuildConfig.systemID();
         qInfo() << "Compiled by                :" << BuildConfig.compilerID();
         qInfo() << "Build Artifact             :" << BuildConfig.BUILD_ARTIFACT;
-        qInfo() << "Updates Enabled            :" << (updaterEnabled() ? "Yes" : "No");
-        if (!adjustedBy.isEmpty()) {
+            if (!adjustedBy.isEmpty()) {
             qInfo() << "Work dir before adjustment :" << origcwdPath;
             qInfo() << "Work dir after adjustment  :" << QDir::currentPath();
             qInfo() << "Adjusted by                :" << adjustedBy;
@@ -598,7 +595,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Theming
         m_settings->registerSetting("IconTheme", QString());
         m_settings->registerSetting("ApplicationTheme", QString());
-        m_settings->registerSetting("BackgroundCat", QString("kitteh"));
+        m_settings->registerSetting("WallpaperVeil", 47);
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
@@ -731,10 +728,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting({ "PostExitCommand", "PostExitCmd" }, "");
 
         // The cat
-        m_settings->registerSetting("EnableCat", true);
-        m_settings->registerSetting("TheCat", false);
-        m_settings->registerSetting("CatOpacity", 100);
-        m_settings->registerSetting("CatFit", "fit");
 
         m_settings->registerSetting("StatusBarVisible", true);
 
@@ -759,7 +752,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("NewInstanceGeometry", "");
 
-        m_settings->registerSetting("UpdateDialogGeometry", "");
 
         m_settings->registerSetting("NewsGeometry", "");
 
@@ -1145,7 +1137,7 @@ bool Application::createSetupWizard()
             settings()->set("IconTheme", defaultIconTheme);
         }
         if (!validWidgets) {
-            const QString style = darkMode ? QStringLiteral("dark") : QStringLiteral("bright");
+            const QString style = QStringLiteral("bright");
 
             settings()->set("ApplicationTheme", style);
         }
@@ -1180,16 +1172,6 @@ bool Application::createSetupWizard()
     }
 
     return wizardRequired;
-}
-
-bool Application::updaterEnabled()
-{
-    return BuildConfig.UPDATER_ENABLED && QFileInfo(FS::PathCombine(m_rootPath, updaterBinaryName())).isFile();
-}
-
-QString Application::updaterBinaryName()
-{
-    return QStringLiteral("%1_updater.exe").arg(BuildConfig.LAUNCHER_APP_BINARY_NAME);
 }
 
 bool Application::event(QEvent* event)
@@ -1251,13 +1233,6 @@ void Application::performMainStartupAction()
         // normal main window
         showMainWindow(false);
         qDebug() << "<> Main window shown.";
-    }
-
-    // initialize the updater
-    if (updaterEnabled()) {
-        qDebug() << "Initializing updater";
-        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath));
-        qDebug() << "<> Updater started.";
     }
 
     {  // delete instances tmp dirctory
@@ -1396,9 +1371,7 @@ bool Application::launch(MinecraftInstance* instance,
                          MinecraftAccountPtr accountToUse,
                          const QString& offlineName)
 {
-    if (m_updateRunning) {
-        qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
-    } else if (instance->canLaunch()) {
+    if (instance->canLaunch()) {
         if (instance->window() != nullptr) {
             if (!instance->window()->saveAll()) {
                 return false;
@@ -1453,9 +1426,6 @@ void Application::closeCurrentWindow()
 void Application::addRunningInstance()
 {
     m_runningInstances++;
-    if (m_runningInstances == 1) {
-        emit updateAllowedChanged(false);
-    }
 }
 
 void Application::subRunningInstance()
@@ -1465,24 +1435,11 @@ void Application::subRunningInstance()
         return;
     }
     m_runningInstances--;
-    if (m_runningInstances == 0) {
-        emit updateAllowedChanged(true);
-    }
 }
 
 bool Application::shouldExitNow() const
 {
     return m_runningInstances == 0 && m_openWindows == 0;
-}
-
-bool Application::updatesAreAllowed() const
-{
-    return m_runningInstances == 0;
-}
-
-void Application::updateIsRunning(bool running)
-{
-    m_updateRunning = running;
 }
 
 void Application::controllerFinished()
@@ -1544,8 +1501,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         }
 
         m_mainWindow->checkInstancePathForProblems();
-        connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
-        connect(m_mainWindow, &MainWindow::isClosing, this, [this] {
+            connect(m_mainWindow, &MainWindow::isClosing, this, [this] {
             m_mainWindow = nullptr;
             on_windowClose();
         });
@@ -1840,17 +1796,6 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
         qWarning() << "<> Migration was skipped, due to existing data";
     }
     return true;
-}
-
-void Application::triggerUpdateCheck()
-{
-    if (m_updater) {
-        qDebug() << "Checking for updates.";
-        m_updater->setBetaAllowed(false);  // There are no other channels than stable
-        m_updater->checkForUpdates();
-    } else {
-        qDebug() << "Updater not available.";
-    }
 }
 
 QUrl Application::normalizeImportUrl(const QString& url)
