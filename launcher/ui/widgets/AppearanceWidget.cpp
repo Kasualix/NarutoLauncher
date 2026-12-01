@@ -38,13 +38,16 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QFileDialog>
 #include <QGraphicsOpacityEffect>
 #include <QApplication>
 #include <QGroupBox>
 #include <QLabel>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QVBoxLayout>
 #include "BuildConfig.h"
+#include "ui/Wallpaper.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 
@@ -61,6 +64,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     m_defaultFormat = QTextCharFormat(m_ui->consolePreview->currentCharFormat());
 
     if (themesOnly) {        m_ui->settingsBox->hide();
+        m_ui->wallpaperBox->hide();
         m_ui->consolePreview->hide();    } else {
         loadSettings();
 
@@ -80,6 +84,21 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_themeSettingsLoaded = false;
         loadThemeSettings();
     });
+
+    connect(m_ui->wallpaperBrowse, &QPushButton::clicked, this, &AppearanceWidget::selectWallpaper);
+    connect(m_ui->wallpaperReset, &QPushButton::clicked, this, [this] {
+        m_ui->wallpaperPath->clear();
+        applyWallpaper();
+    });
+    // Dragging the slider only updates the number; the mask is reapplied when it is released,
+    // since every application rebuilds the palette and the stylesheet.
+    connect(m_ui->wallpaperMaskOpacity, &QSlider::valueChanged, this, [this](int value) {
+        m_ui->wallpaperMaskValue->setText(QString::number(value));
+        if (!m_ui->wallpaperMaskOpacity->isSliderDown()) {
+            applyWallpaper();
+        }
+    });
+    connect(m_ui->wallpaperMaskOpacity, &QSlider::sliderReleased, this, &AppearanceWidget::applyWallpaper);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -92,7 +111,13 @@ void AppearanceWidget::applySettings()
     SettingsObject* settings = APPLICATION->settings();
     QString consoleFontFamily = m_ui->consoleFont->currentFont().family();
     settings->set("ConsoleFont", consoleFontFamily);
-    settings->set("ConsoleFontSize", m_ui->fontSizeBox->value());}
+    settings->set("ConsoleFontSize", m_ui->fontSizeBox->value());
+
+    if (!m_themesOnly) {
+        settings->set("WallpaperImage", m_ui->wallpaperPath->text());
+        settings->set("WallpaperMaskOpacity", m_ui->wallpaperMaskOpacity->value());
+    }
+}
 
 void AppearanceWidget::loadSettings()
 {
@@ -106,7 +131,41 @@ void AppearanceWidget::loadSettings()
     if (!conversionOk) {
         fontSize = 11;
     }
-    m_ui->fontSizeBox->setValue(fontSize);}
+    m_ui->fontSizeBox->setValue(fontSize);
+
+    m_ui->wallpaperPath->setText(settings->get("WallpaperImage").toString());
+    const int opacity = settings->get("WallpaperMaskOpacity").toInt();
+    // Loading the stored value must not apply it again.
+    const QSignalBlocker blocker(m_ui->wallpaperMaskOpacity);
+    m_ui->wallpaperMaskOpacity->setValue(opacity);
+    m_ui->wallpaperMaskValue->setText(QString::number(opacity));
+}
+
+void AppearanceWidget::selectWallpaper()
+{
+    const QString selected = QFileDialog::getOpenFileName(
+        this, tr("Select Wallpaper"), m_ui->wallpaperPath->text(), tr("Images (*.png *.jpg *.jpeg *.bmp *.webp *.gif)"));
+    if (selected.isEmpty()) {
+        return;
+    }
+
+    m_ui->wallpaperPath->setText(selected);
+    applyWallpaper();
+}
+
+void AppearanceWidget::applyWallpaper()
+{
+    SettingsObject* settings = APPLICATION->settings();
+    const QString path = m_ui->wallpaperPath->text();
+    const int opacity = m_ui->wallpaperMaskOpacity->value();
+
+    settings->set("WallpaperImage", path);
+    settings->set("WallpaperMaskOpacity", opacity);
+
+    Wallpaper::configure(path, opacity);
+    // The palette and the stylesheet carry the mask opacity, so the theme has to be put back on.
+    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+}
 
 void AppearanceWidget::retranslateUi()
 {

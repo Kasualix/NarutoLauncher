@@ -38,6 +38,8 @@
 #include <QDebug>
 #include <QPainter>
 #include <QTextLayout>
+
+#include "ui/Wallpaper.h"
 #include <QTextOption>
 #include <QtMath>
 
@@ -196,7 +198,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
             painter->save();
             painter->setRenderHint(QPainter::Antialiasing, true);
             painter->setPen(Qt::NoPen);
-            painter->setBrush(QColor(255, 255, 255, 160));
+            painter->setBrush(Wallpaper::surface());
             painter->drawRoundedRect(QRectF(plate).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
             painter->restore();
         }

@@ -667,6 +667,8 @@ SET(LAUNCHER_SOURCES
     ui/GuiUtil.cpp
     ui/ToolTipFilter.h
     ui/ToolTipFilter.cpp
+    ui/Wallpaper.h
+    ui/Wallpaper.cpp
     ui/MultiDecorationItemDelegate.h
     ui/MultiDecorationItemDelegate.cpp
 

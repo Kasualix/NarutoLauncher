@@ -56,6 +56,7 @@
 
 InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
 {
+    setObjectName(QStringLiteral("instanceView"));
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     setAcceptDrops(true);
@@ -424,41 +425,11 @@ void InstanceView::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
-void InstanceView::paintWallpaper(QPainter& painter, const QRect& rect)
-{
-    if (m_wallpaper.isNull()) {
-        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
-    }
-
-    QWidget* top = window();
-    if (m_wallpaper.isNull() || !top || rect.isEmpty()) {
-        return;
-    }
-
-    // Align with the copy painted by MainWindow so the artwork is continuous across the window.
-    const qreal dpr = top->devicePixelRatioF();
-    const QSize targetSize = top->size() * dpr;
-    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
-        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-        m_scaledWallpaper.setDevicePixelRatio(dpr);
-        m_scaledWallpaperSize = targetSize;
-    }
-
-    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
-    const QPoint windowOffset((top->width() - wallpaperSize.width()) / 2, (top->height() - wallpaperSize.height()) / 2);
-    const QPoint viewportOrigin = viewport()->mapTo(top, QPoint(0, 0));
-
-    painter.drawPixmap(windowOffset - viewportOrigin, m_scaledWallpaper);
-}
-
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 {
     executeDelayedItemsLayout();
 
     QPainter painter(this->viewport());
-
-    paintWallpaper(painter, this->viewport()->rect());
-
 
     QStyleOptionViewItem option;
     initViewItemOption(&option);
@@ -969,9 +940,10 @@ int InstanceView::verticalOffset() const
     return verticalScrollBar()->value();
 }
 
-void InstanceView::scrollContentsBy([[maybe_unused]] int dx, [[maybe_unused]] int dy)
+void InstanceView::scrollContentsBy(int dx, int dy)
 {
-    // The wallpaper is fixed to the viewport, so a full repaint keeps it in place while scrolling.
+    QAbstractItemView::scrollContentsBy(dx, dy);
+    // The artwork lives behind the view, so the exposed area only needs a repaint.
     viewport()->update();
 }
 

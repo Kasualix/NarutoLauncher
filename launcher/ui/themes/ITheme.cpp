@@ -38,14 +38,17 @@
 #include <QStyleFactory>
 #include "Application.h"
 #include "HintOverrideProxyStyle.h"
+#include "ui/Wallpaper.h"
 #include "rainbow.h"
 
 void ITheme::apply(bool)
 {
     APPLICATION->setStyleSheet(QString());
-    QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create(qtTheme())));
-    QApplication::setPalette(colorScheme());
-    APPLICATION->setStyleSheet(appStyleSheet());
+    // Fusion is required: the native Windows style paints its controls through UxTheme and
+    // ignores the alpha channel of the palette, which would leave opaque white surfaces.
+    QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+    QApplication::setPalette(Wallpaper::palette(colorScheme()));
+    APPLICATION->setStyleSheet(appStyleSheet() + Wallpaper::styleSheet());
     QDir::setSearchPaths("theme", searchPaths());
 }
 

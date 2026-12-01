@@ -61,12 +61,8 @@ SystemTheme::SystemTheme(const QString& styleName, const QPalette& defaultPalett
 
 void SystemTheme::apply(bool initial)
 {
-    // See S_NATIVE_STYLES comment
-    if (initial && S_NATIVE_STYLES.contains(m_themeName)) {
-        QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create(qtTheme())));
-        return;
-    }
-
+    // Native styles cannot render the translucent surfaces the wallpaper needs, so every
+    // system theme falls back to the shared Fusion based application of ITheme.
     ITheme::apply(initial);
 }
 

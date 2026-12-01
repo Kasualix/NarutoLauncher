@@ -60,17 +60,10 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
 
     // Set window properties
     {
+        setObjectName(QStringLiteral("instanceWindow"));
         setWindowIcon(icon);
         setWindowTitle(windowTitle);
     }
-
-    // Let the wallpaper show through, with translucent plates keeping the navigation and log readable.
-    setStyleSheet(QStringLiteral(
-        "QListView, QTreeView, QTableView { background-color: rgba(255, 255, 255, 160); }"
-        "QPlainTextEdit, QTextEdit { background-color: rgba(255, 255, 255, 160); }"
-        "QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }"
-        "QLabel#pageHeader { background-color: rgba(255, 255, 255, 160); border-radius: 4px; padding: 2px 8px; }"
-        "QLineEdit#searchBar { background: transparent; border: 1px solid rgba(0, 0, 0, 60); border-radius: 3px; }"));
 
     // Add page container
     {
@@ -234,33 +227,6 @@ void InstanceWindow::closeEvent(QCloseEvent* event)
     APPLICATION->settings()->set("ConsoleWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));
     emit isClosing();
     event->accept();
-}
-
-void InstanceWindow::paintEvent(QPaintEvent* event)
-{
-    QMainWindow::paintEvent(event);
-
-    if (m_wallpaper.isNull()) {
-        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
-    }
-
-    if (m_wallpaper.isNull() || size().isEmpty()) {
-        return;
-    }
-
-    QPainter painter(this);
-
-    const qreal dpr = devicePixelRatioF();
-    const QSize targetSize = size() * dpr;
-    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
-        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-        m_scaledWallpaper.setDevicePixelRatio(dpr);
-        m_scaledWallpaperSize = targetSize;
-    }
-
-    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
-    const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
-    painter.drawPixmap(offset, m_scaledWallpaper);
 }
 
 bool InstanceWindow::saveAll()

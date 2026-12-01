@@ -128,10 +128,6 @@ class InstanceView : public QAbstractItemView {
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;
-    QPixmap m_wallpaper;
-    QPixmap m_scaledWallpaper;
-    QSize m_scaledWallpaperSize;
-    void paintWallpaper(QPainter& painter, const QRect& rect);
 
     // point where the currently active mouse action started in geometry coordinates
     QPoint m_pressedPosition;

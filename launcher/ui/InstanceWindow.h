@@ -80,7 +80,6 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
 
    protected:
     void closeEvent(QCloseEvent*) override;
-    void paintEvent(QPaintEvent*) override;
 
    private:
     void updateButtons();
@@ -90,9 +89,6 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
     MinecraftInstance* m_instance;
     bool m_doNotSave = false;
     bool m_restartQueued = false;
-    QPixmap m_wallpaper;
-    QPixmap m_scaledWallpaper;
-    QSize m_scaledWallpaperSize;
     PageContainer* m_container = nullptr;
     QPushButton* m_closeButton = nullptr;
     QToolButton* m_launchButton = nullptr;

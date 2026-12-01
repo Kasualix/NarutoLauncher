@@ -155,9 +155,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     setAccessibleName(BuildConfig.LAUNCHER_DISPLAYNAME);
 #endif
 
-    // Let the wallpaper show through the top and side toolbars, with a white veil so dark text stays readable.
-    applyToolbarVeil();
-
     // instance toolbar stuff
     {
         connect(ui->instanceToolBar, &QToolBar::orientationChanged, this, &MainWindow::updateInstanceToolBarOrientation);
@@ -413,49 +410,6 @@ void MainWindow::retranslateUi()
 }
 
 MainWindow::~MainWindow() {}
-
-void MainWindow::paintEvent(QPaintEvent* event)
-{
-    QMainWindow::paintEvent(event);
-
-    QPainter painter(this);
-    paintWallpaper(painter);
-}
-
-void MainWindow::paintWallpaper(QPainter& painter)
-{
-    if (m_wallpaper.isNull()) {
-        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
-    }
-
-    if (m_wallpaper.isNull() || size().isEmpty()) {
-        return;
-    }
-
-    const qreal dpr = devicePixelRatioF();
-    const QSize targetSize = size() * dpr;
-    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
-        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-        m_scaledWallpaper.setDevicePixelRatio(dpr);
-        m_scaledWallpaperSize = targetSize;
-    }
-
-    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
-    const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
-    painter.drawPixmap(offset, m_scaledWallpaper);
-}
-
-void MainWindow::applyToolbarVeil()
-{
-    // Fixed translucent plate covering the whole toolbar, matching the other overlays.
-    const QString translucentBar =
-        QStringLiteral("QToolBar { background-color: rgba(255, 255, 255, 160); border: none; }");
-    ui->mainToolBar->setStyleSheet(translucentBar);
-    ui->instanceToolBar->setStyleSheet(translucentBar);
-    ui->statusBar->setStyleSheet(
-        QStringLiteral("QStatusBar { background-color: rgba(255, 255, 255, 160); }"
-                       "QStatusBar::item { border: none; }"));
-}
 
 QMenu* MainWindow::createPopupMenu()
 {
@@ -1324,7 +1278,6 @@ void MainWindow::globalSettingsClosed()
     updateLaunchButton();
     updateThemeMenu();
     updateStatusCenter();
-    applyToolbarVeil();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed
     // but Prism Launcher exits abnormally, causing the window state to never be saved:
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));

@@ -49,6 +49,9 @@ class AppearanceWidget : public QWidget {
     void applyIconTheme(int index);
     void applyWidgetTheme(int index);
 
+    void selectWallpaper();
+    void applyWallpaper();
+
     void updateConsolePreview();
 
     Ui::AppearanceWidget* m_ui;

@@ -50,6 +50,7 @@
 #include "tools/GenericProfiler.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
+#include "ui/Wallpaper.h"
 #include "ui/ViewLogWindow.h"
 
 #include "ui/dialogs/ProgressDialog.h"
@@ -197,30 +198,6 @@ static const QString g_ansiLogFormat = QStringLiteral(
 
 namespace {
 
-/** Gives every popup menu a translucent surface so its stylesheet background can show the wallpaper. */
-class MenuTranslucencyFilter : public QObject {
-   public:
-    explicit MenuTranslucencyFilter(QObject* parent) : QObject(parent) {}
-
-    bool eventFilter(QObject* watched, QEvent* event) override
-    {
-        if (event->type() == QEvent::Polish) {
-            if (auto* menu = qobject_cast<QMenu*>(watched); menu && !menu->property("narutoMenuStyle").toBool()) {
-                menu->setProperty("narutoMenuStyle", true);
-                // A menu is a native popup window on Windows, so the alpha in its stylesheet is discarded
-                // unless the window is created frameless and without the system drop shadow.
-                menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
-                menu->setAttribute(Qt::WA_TranslucentBackground, true);
-                menu->setStyleSheet(QStringLiteral(
-                    "QMenu { background-color: rgba(255, 255, 255, 160); border: 1px solid rgba(0, 0, 0, 45); padding: 4px; }"
-                    "QMenu::item:selected { background-color: rgba(0, 0, 0, 35); border-radius: 4px; }"
-                    "QMenu::separator { height: 1px; background: rgba(0, 0, 0, 45); margin: 4px 8px; }"));
-            }
-        }
-        return QObject::eventFilter(watched, event);
-    }
-};
-
 /** This is used so that we can output to the log file in addition to the CLI. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
@@ -302,9 +279,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
 
-    // Popup menus are styled individually by MenuTranslucencyFilter, since the theme
-    // replaces the application stylesheet when it is applied.
-    installEventFilter(new MenuTranslucencyFilter(this));
+    // Every top level window gets the artwork behind its contents; popups are made translucent.
+    Wallpaper::install();
 
     // Don't quit on hiding the last window
     Application::setQuitOnLastWindowClosed(false);
@@ -625,6 +601,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Theming
         m_settings->registerSetting("IconTheme", QString());
         m_settings->registerSetting("ApplicationTheme", QString());
+        // Artwork behind the whole window, empty means the built in one, plus the opacity of the
+        // white mask drawn over it.
+        m_settings->registerSetting("WallpaperImage", QString());
+        m_settings->registerSetting("WallpaperMaskOpacity", 160);
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
@@ -1106,6 +1086,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             FS::deletePath(updateSuccessMarker.absoluteFilePath());
         }
     }
+
+    // The artwork and the opacity of the mask are needed by the theme below, which bakes both
+    // into the palette and the stylesheet.
+    Wallpaper::configure(settings()->get("WallpaperImage").toString(), settings()->get("WallpaperMaskOpacity").toInt());
 
     // the setup wizard applies the selected theme itself before it is shown
     if (!createSetupWizard()) {

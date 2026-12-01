@@ -85,9 +85,6 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     void accept() override;
     void reject() override;
 
-   protected:
-    void paintEvent(QPaintEvent* event) override;
-
    private slots:
     void on_iconButton_clicked();
     void on_instNameTextBox_textChanged(const QString& arg1);
@@ -118,8 +115,4 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     bool m_nameFieldEditedByUser = false;
 
     QString m_searchTerm;
-
-    QPixmap m_wallpaper;
-    QPixmap m_scaledWallpaper;
-    QSize m_scaledWallpaperSize;
 };

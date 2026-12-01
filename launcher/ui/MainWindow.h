@@ -85,7 +85,6 @@ class MainWindow : public QMainWindow {
 
    protected:
     QMenu* createPopupMenu() override;
-    void paintEvent(QPaintEvent* event) override;
 
    private slots:
 
@@ -224,11 +223,6 @@ class MainWindow : public QMainWindow {
 
    private:
     Ui::MainWindow* ui;
-    void paintWallpaper(QPainter& painter);
-    void applyToolbarVeil();
-    QPixmap m_wallpaper;
-    QPixmap m_scaledWallpaper;
-    QSize m_scaledWallpaperSize;
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;

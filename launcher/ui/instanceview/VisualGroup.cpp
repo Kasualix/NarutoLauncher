@@ -43,6 +43,8 @@
 #include <QtMath>
 #include <utility>
 
+#include "ui/Wallpaper.h"
+
 #include "Application.h"
 
 #include "InstanceList.h"
@@ -214,6 +216,16 @@ void VisualGroup::drawHeader(QPainter* painter, const QStyleOptionViewItem& opti
         textRect.setHeight(fontMetrics.height());
         textRect.setRight(textRect.right() - 7);
 
+        // Plate behind the group name so the bold black text stays readable on the artwork.
+        const QRect plate(textRect.left() - 6, textRect.top() - 2, fontMetrics.horizontalAdvance(textToDraw) + 12, textRect.height() + 4);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(Wallpaper::surface());
+        painter->drawRoundedRect(QRectF(plate).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
+        painter->restore();
+
+        painter->setPen(option.palette.text().color());
         painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, textToDraw);
     }
     // END: text

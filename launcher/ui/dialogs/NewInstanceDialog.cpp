@@ -78,12 +78,6 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
 {
     ui->setupUi(this);
 
-    // Keep the wallpaper visible behind the page list and scroll area.
-    setStyleSheet(QStringLiteral(
-        "QListView, QTreeView, QTableView { background-color: rgba(255, 255, 255, 160); }"
-        "QScrollArea, QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget > QWidget { background: transparent; }"
-        "QLabel#pageHeader { background-color: rgba(255, 255, 255, 160); border-radius: 4px; padding: 2px 8px; }"));
-
     ui->instNameTextBox->installEventFilter(this);
 
     refreshInstDirBox();
@@ -206,33 +200,6 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     }
 
     connect(m_container, &PageContainer::selectedPageChanged, this, &NewInstanceDialog::selectedPageChanged);
-}
-
-void NewInstanceDialog::paintEvent(QPaintEvent* event)
-{
-    QDialog::paintEvent(event);
-
-    if (m_wallpaper.isNull()) {
-        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
-    }
-
-    if (m_wallpaper.isNull() || size().isEmpty()) {
-        return;
-    }
-
-    QPainter painter(this);
-
-    const qreal dpr = devicePixelRatioF();
-    const QSize targetSize = size() * dpr;
-    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
-        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-        m_scaledWallpaper.setDevicePixelRatio(dpr);
-        m_scaledWallpaperSize = targetSize;
-    }
-
-    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
-    const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
-    painter.drawPixmap(offset, m_scaledWallpaper);
 }
 
 void NewInstanceDialog::reject()
