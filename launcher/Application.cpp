@@ -91,11 +91,13 @@
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
+#include <QEvent>
 #include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QList>
+#include <QMenu>
 #include <QNetworkAccessManager>
 #include <QStringList>
 #include <QStringLiteral>
@@ -195,6 +197,21 @@ static const QString g_ansiLogFormat = QStringLiteral(
 
 namespace {
 
+/** Gives every popup menu a translucent surface so its stylesheet background can show the wallpaper. */
+class MenuTranslucencyFilter : public QObject {
+   public:
+    explicit MenuTranslucencyFilter(QObject* parent) : QObject(parent) {}
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (event->type() == QEvent::Polish) {
+            if (auto* menu = qobject_cast<QMenu*>(watched))
+                menu->setAttribute(Qt::WA_TranslucentBackground);
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+
 /** This is used so that we can output to the log file in addition to the CLI. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
@@ -275,6 +292,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationDisplayName(BuildConfig.LAUNCHER_DISPLAYNAME);
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
+
+    // Let the wallpaper show through popup menus instead of an opaque white panel.
+    setStyleSheet(QStringLiteral("QMenu { background-color: rgba(255, 255, 255, 130); border: 1px solid rgba(0, 0, 0, 40); }"));
+    installEventFilter(new MenuTranslucencyFilter(this));
 
     // Don't quit on hiding the last window
     Application::setQuitOnLastWindowClosed(false);
@@ -824,12 +845,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ModrinthToken", "");
         m_settings->registerSetting("UserAgentOverride", "");
 
-        // FTBApp instances
-        m_settings->registerSetting("FTBAppInstancesPath", "");
-
-        // Custom Technic Client ID
-        m_settings->registerSetting("TechnicClientID", "");
-
         // Init page provider
         {
             m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
@@ -930,9 +945,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_metacache->addBase("libraries", QDir("libraries").absolutePath());
         m_metacache->addBase("fmllibs", QDir("mods/minecraftforge/libs").absolutePath());
         m_metacache->addBase("general", QDir("cache").absolutePath());
-        m_metacache->addBase("ATLauncherPacks", QDir("cache/ATLauncherPacks").absolutePath());
-        m_metacache->addBase("FTBPacks", QDir("cache/FTBPacks").absolutePath());
-        m_metacache->addBase("TechnicPacks", QDir("cache/TechnicPacks").absolutePath());
         m_metacache->addBase("FlamePacks", QDir("cache/FlamePacks").absolutePath());
         m_metacache->addBase("FlameMods", QDir("cache/FlameMods").absolutePath());
         m_metacache->addBase("ModrinthPacks", QDir("cache/ModrinthPacks").absolutePath());

@@ -69,17 +69,6 @@ static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& he
 
 ListViewDelegate::ListViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
-void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect)
-{
-    if ((option.state & QStyle::State_Selected))
-        painter->fillRect(rect, option.palette.brush(QPalette::Highlight));
-    else {
-        QColor backgroundColor = option.palette.color(QPalette::Window);
-        backgroundColor.setAlpha(160);
-        painter->fillRect(rect, QBrush(backgroundColor));
-    }
-}
-
 void drawBadges(QPainter* painter, const QStyleOptionViewItem& option, BaseInstance* instance, QIcon::Mode mode, QIcon::State state)
 {
     QList<QString> pixmaps;
@@ -148,14 +137,8 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     QRect iconbox = opt.rect;
     const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, 0, opt.widget) + 1;
     QRect textRect = opt.rect;
-    QRect textHighlightRect = textRect;
     // clip the decoration on top, remove width padding
     textRect.adjust(textMargin, iconSize + textMargin + 5, -textMargin, 0);
-
-    textHighlightRect.adjust(0, iconSize + 5, 0, 0);
-
-    // draw background
-    drawSelectionRect(painter, opt, textHighlightRect);
 
     // icon mode and state, also used for badges
     QIcon::Mode mode = QIcon::Normal;
@@ -196,6 +179,29 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     const int lineCount = textLayout.lineCount();
 
     const QRect layoutRect = QStyle::alignedRect(opt.direction, opt.displayAlignment, QSize(textRect.width(), int(height)), textRect);
+
+    // draw a solid plate behind the name so it stays readable over the wallpaper
+    if (!opt.text.isEmpty()) {
+        qreal widestLine = 0;
+        for (int i = 0; i < lineCount; ++i)
+            widestLine = qMax(widestLine, textLayout.lineAt(i).naturalTextWidth());
+
+        QRect plate(qRound(layoutRect.center().x() - widestLine / 2.0) - 8, layoutRect.top() - 4,
+                    qCeil(widestLine) + 16, qCeil(height) + 8);
+        plate = plate.intersected(opt.rect);
+
+        if (opt.state & QStyle::State_Selected) {
+            painter->fillRect(plate, opt.palette.brush(QPalette::Highlight));
+        } else {
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(QColor(255, 255, 255, 130));
+            painter->drawRoundedRect(QRectF(plate).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
+            painter->restore();
+        }
+    }
+
     const QPointF position = layoutRect.topLeft();
     for (int i = 0; i < lineCount; ++i) {
         const QTextLine line = textLayout.lineAt(i);

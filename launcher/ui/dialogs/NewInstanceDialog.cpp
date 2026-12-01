@@ -40,7 +40,6 @@
 #endif
 #include "Application.h"
 #include "ui/pages/modplatform/ModpackProviderBasePage.h"
-#include "ui/pages/modplatform/import_ftb/ImportFTBPage.h"
 #include "ui_NewInstanceDialog.h"
 
 #include <BaseVersion.h>
@@ -58,6 +57,7 @@
 #include <QDirListing>
 #include <QFileDialog>
 #include <QLayout>
+#include <QPainter>
 #include <QPushButton>
 #include <QScreen>
 #include <QTimer>
@@ -66,12 +66,8 @@
 
 #include "ui/pages/modplatform/CustomPage.h"
 #include "ui/pages/modplatform/ImportPage.h"
-#include "ui/pages/modplatform/atlauncher/AtlPage.h"
 #include "ui/pages/modplatform/flame/FlamePage.h"
-#include "ui/pages/modplatform/ftb/FtbPage.h"
-#include "ui/pages/modplatform/legacy_ftb/Page.h"
 #include "ui/pages/modplatform/modrinth/ModrinthPage.h"
-#include "ui/pages/modplatform/technic/TechnicPage.h"
 #include "ui/widgets/PageContainer.h"
 
 NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
@@ -81,6 +77,12 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     : QDialog(parent), ui(new Ui::NewInstanceDialog), m_instIconKey("default")
 {
     ui->setupUi(this);
+
+    // Keep the wallpaper visible behind the page list and scroll area.
+    setStyleSheet(QStringLiteral(
+        "QListView, QTreeView, QTableView { background-color: rgba(255, 255, 255, 130); }"
+        "QScrollArea, QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget > QWidget { background: transparent; }"
+        "QLabel#pageHeader { background-color: rgba(255, 255, 255, 130); border-radius: 4px; padding: 2px 8px; }"));
 
     ui->instNameTextBox->installEventFilter(this);
 
@@ -206,6 +208,33 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     connect(m_container, &PageContainer::selectedPageChanged, this, &NewInstanceDialog::selectedPageChanged);
 }
 
+void NewInstanceDialog::paintEvent(QPaintEvent* event)
+{
+    QDialog::paintEvent(event);
+
+    if (m_wallpaper.isNull()) {
+        m_wallpaper.load(QStringLiteral(":/backgrounds/naruto-wallpaper"));
+    }
+
+    if (m_wallpaper.isNull() || size().isEmpty()) {
+        return;
+    }
+
+    QPainter painter(this);
+
+    const qreal dpr = devicePixelRatioF();
+    const QSize targetSize = size() * dpr;
+    if (m_scaledWallpaper.isNull() || m_scaledWallpaperSize != targetSize) {
+        m_scaledWallpaper = m_wallpaper.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        m_scaledWallpaper.setDevicePixelRatio(dpr);
+        m_scaledWallpaperSize = targetSize;
+    }
+
+    const QSize wallpaperSize = m_scaledWallpaper.deviceIndependentSize().toSize();
+    const QPoint offset((width() - wallpaperSize.width()) / 2, (height() - wallpaperSize.height()) / 2);
+    painter.drawPixmap(offset, m_scaledWallpaper);
+}
+
 void NewInstanceDialog::reject()
 {
     APPLICATION->settings()->set("NewInstanceGeometry", QString::fromUtf8(saveGeometry().toBase64()));
@@ -246,15 +275,10 @@ QList<BasePage*> NewInstanceDialog::getPages()
 
     pages.append(new CustomPage(this));
     pages.append(m_importPage);
-    pages.append(new AtlPage(this));
     if (APPLICATION->capabilities() & Application::SupportsFlame) {
         pages.append(new FlamePage(this));
     }
-    pages.append(new FtbPage(this));
-    pages.append(new LegacyFTB::Page(this));
-    pages.append(new FTBImportAPP::ImportFTBPage(this));
     pages.append(new ModrinthPage(this));
-    pages.append(new TechnicPage(this));
 
     return pages;
 }

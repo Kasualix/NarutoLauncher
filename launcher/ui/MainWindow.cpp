@@ -183,6 +183,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         m_nameLabel = new EditableLabel(infoWidget);
         m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
+        m_nameLabel->setAttribute(Qt::WA_StyledBackground, true);
+        m_nameLabel->setStyleSheet(
+            QStringLiteral("#nameLabel { background-color: rgba(255, 255, 255, 130); border-radius: 4px; }"));
         m_nameLabel->setText(tr("No Instance Selected"));
         connect(m_nameLabel, &EditableLabel::textChanged, this, [this](const QString& newName) {
             if (m_selectedInstance == nullptr) {

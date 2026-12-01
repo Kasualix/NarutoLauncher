@@ -16,6 +16,8 @@
 #pragma once
 
 #include <QDialog>
+#include <QPixmap>
+#include <QSize>
 #include "ui/pages/BasePageProvider.h"
 
 class PageContainer;
@@ -28,6 +30,9 @@ class PageDialog : public QDialog {
    signals:
     void applied();
 
+   protected:
+    void paintEvent(QPaintEvent* event) override;
+
    private:
     void accept() override;
     void closeEvent(QCloseEvent* event) override;
@@ -35,4 +40,7 @@ class PageDialog : public QDialog {
 
    private:
     PageContainer* m_container;
+    QPixmap m_wallpaper;
+    QPixmap m_scaledWallpaper;
+    QSize m_scaledWallpaperSize;
 };

@@ -163,19 +163,6 @@ class Config {
     QString LEGACY_FMLLIBS_BASE_URL;
     QString TRANSLATION_FILES_URL;
 
-    QString FTB_API_BASE_URL = "https://api.feed-the-beast.com/v1/modpacks/public";
-
-    QString LEGACY_FTB_CDN_BASE_URL = "https://dist.creeper.host/FTB2/";
-
-    QString ATL_DOWNLOAD_SERVER_URL = "https://download.nodecdn.net/containers/atl/";
-    QString ATL_API_BASE_URL = "https://api.atlauncher.com/v1/";
-
-    QString TECHNIC_API_BASE_URL = "https://api.technicpack.net/";
-    /**
-     * The build that is reported to the Technic API.
-     */
-    QString TECHNIC_API_BUILD = "multimc";
-
     QString MODRINTH_STAGING_URL = "https://staging-api.modrinth.com/v2";
     QString MODRINTH_PROD_URL = "https://api.modrinth.com/v2";
     QStringList MODRINTH_MRPACK_HOSTS{ "cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com" };

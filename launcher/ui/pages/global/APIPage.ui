@@ -402,33 +402,6 @@
             </property>
            </spacer>
           </item>
-          <item>
-           <widget class="QLabel" name="label_12">
-            <property name="text">
-             <string>&amp;Technic</string>
-            </property>
-            <property name="buddy">
-             <cstring>technicClientID</cstring>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLineEdit" name="technicClientID">
-            <property name="placeholderText">
-             <string>Use Default</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="label_11">
-            <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Note: you only need to set this to access private data.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
        </item>
