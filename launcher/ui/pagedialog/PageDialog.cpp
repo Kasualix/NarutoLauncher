@@ -33,9 +33,9 @@ PageDialog::PageDialog(BasePageProvider* pageProvider, QString defaultId, QWidge
 
     // Keep the wallpaper visible behind the page list and scroll area.
     setStyleSheet(QStringLiteral(
-        "QListView, QTreeView, QTableView { background-color: rgba(255, 255, 255, 130); }"
+        "QListView, QTreeView, QTableView { background-color: rgba(255, 255, 255, 160); }"
         "QScrollArea, QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget > QWidget { background: transparent; }"
-        "QLabel#pageHeader { background-color: rgba(255, 255, 255, 130); border-radius: 4px; padding: 2px 8px; }"));
+        "QLabel#pageHeader { background-color: rgba(255, 255, 255, 160); border-radius: 4px; padding: 2px 8px; }"));
 
     auto* mainLayout = new QVBoxLayout(this);
 

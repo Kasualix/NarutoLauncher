@@ -449,10 +449,6 @@ void InstanceView::paintWallpaper(QPainter& painter, const QRect& rect)
     const QPoint viewportOrigin = viewport()->mapTo(top, QPoint(0, 0));
 
     painter.drawPixmap(windowOffset - viewportOrigin, m_scaledWallpaper);
-
-    // Wash the artwork out a bit so the (dark) instance names stay readable on it.
-    const int veilPercent = qBound(0, APPLICATION->settings()->get("WallpaperVeil").toInt(), 100);
-    painter.fillRect(rect, QColor(255, 255, 255, veilPercent * 255 / 100));
 }
 
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)

@@ -80,29 +80,6 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_themeSettingsLoaded = false;
         loadThemeSettings();
     });
-
-    // Wallpaper veil opacity
-    if (!themesOnly) {
-        auto* veilGroup = new QGroupBox(tr("Wallpaper"), this);
-        auto* veilLayout = new QVBoxLayout(veilGroup);
-        auto* veilLabel = new QLabel(veilGroup);
-        auto* veilSlider = new QSlider(Qt::Horizontal, veilGroup);
-        veilSlider->setRange(0, 100);
-        veilSlider->setValue(APPLICATION->settings()->get("WallpaperVeil").toInt());
-        veilLabel->setText(tr("Overlay opacity: %1%").arg(veilSlider->value()));
-        veilLayout->addWidget(veilLabel);
-        veilLayout->addWidget(veilSlider);
-        if (auto* pageLayout = layout()) {
-            pageLayout->addWidget(veilGroup);
-        }
-        connect(veilSlider, &QSlider::valueChanged, this, [this, veilLabel](int value) {
-            veilLabel->setText(tr("Overlay opacity: %1%").arg(value));
-            APPLICATION->settings()->set("WallpaperVeil", value);
-            for (auto* widget : QApplication::allWidgets()) {
-                widget->update();
-            }
-        });
-    }
 }
 
 AppearanceWidget::~AppearanceWidget()

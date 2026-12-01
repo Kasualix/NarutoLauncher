@@ -183,9 +183,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         m_nameLabel = new EditableLabel(infoWidget);
         m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
-        m_nameLabel->setAttribute(Qt::WA_StyledBackground, true);
-        m_nameLabel->setStyleSheet(
-            QStringLiteral("#nameLabel { background-color: rgba(255, 255, 255, 130); border-radius: 4px; }"));
         m_nameLabel->setText(tr("No Instance Selected"));
         connect(m_nameLabel, &EditableLabel::textChanged, this, [this](const QString& newName) {
             if (m_selectedInstance == nullptr) {
@@ -450,11 +447,14 @@ void MainWindow::paintWallpaper(QPainter& painter)
 
 void MainWindow::applyToolbarVeil()
 {
-    const int veilAlpha = qBound(0, APPLICATION->settings()->get("WallpaperVeil").toInt(), 100) * 255 / 100;
+    // Fixed translucent plate covering the whole toolbar, matching the other overlays.
     const QString translucentBar =
-        QStringLiteral("QToolBar { background-color: rgba(255, 255, 255, %1); border: none; }").arg(veilAlpha);
+        QStringLiteral("QToolBar { background-color: rgba(255, 255, 255, 160); border: none; }");
     ui->mainToolBar->setStyleSheet(translucentBar);
     ui->instanceToolBar->setStyleSheet(translucentBar);
+    ui->statusBar->setStyleSheet(
+        QStringLiteral("QStatusBar { background-color: rgba(255, 255, 255, 160); }"
+                       "QStatusBar::item { border: none; }"));
 }
 
 QMenu* MainWindow::createPopupMenu()

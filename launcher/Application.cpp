@@ -205,8 +205,17 @@ class MenuTranslucencyFilter : public QObject {
     bool eventFilter(QObject* watched, QEvent* event) override
     {
         if (event->type() == QEvent::Polish) {
-            if (auto* menu = qobject_cast<QMenu*>(watched))
-                menu->setAttribute(Qt::WA_TranslucentBackground);
+            if (auto* menu = qobject_cast<QMenu*>(watched); menu && !menu->property("narutoMenuStyle").toBool()) {
+                menu->setProperty("narutoMenuStyle", true);
+                // A menu is a native popup window on Windows, so the alpha in its stylesheet is discarded
+                // unless the window is created frameless and without the system drop shadow.
+                menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+                menu->setAttribute(Qt::WA_TranslucentBackground, true);
+                menu->setStyleSheet(QStringLiteral(
+                    "QMenu { background-color: rgba(255, 255, 255, 160); border: 1px solid rgba(0, 0, 0, 45); padding: 4px; }"
+                    "QMenu::item:selected { background-color: rgba(0, 0, 0, 35); border-radius: 4px; }"
+                    "QMenu::separator { height: 1px; background: rgba(0, 0, 0, 45); margin: 4px 8px; }"));
+            }
         }
         return QObject::eventFilter(watched, event);
     }
@@ -293,8 +302,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
 
-    // Let the wallpaper show through popup menus instead of an opaque white panel.
-    setStyleSheet(QStringLiteral("QMenu { background-color: rgba(255, 255, 255, 130); border: 1px solid rgba(0, 0, 0, 40); }"));
+    // Popup menus are styled individually by MenuTranslucencyFilter, since the theme
+    // replaces the application stylesheet when it is applied.
     installEventFilter(new MenuTranslucencyFilter(this));
 
     // Don't quit on hiding the last window
@@ -616,7 +625,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Theming
         m_settings->registerSetting("IconTheme", QString());
         m_settings->registerSetting("ApplicationTheme", QString());
-        m_settings->registerSetting("WallpaperVeil", 47);
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());

@@ -66,6 +66,12 @@ QString getSystemLanguage()
 {
     return getSystemLocaleName().split('_').front();
 }
+
+/** Only American English (the source language) and Simplified Chinese are shipped. */
+bool isSupportedLanguage(const QString& key)
+{
+    return key == g_defaultLangCode || key == QStringLiteral("zh");
+}
 }  // namespace
 
 struct Language {
@@ -241,7 +247,7 @@ void readIndex(const QString& path, QMap<QString, Language>& languages)
         }
         TRY_INTO(const auto& langObjs, Json::requireObject(doc, "languages"))
         for (auto iter = langObjs.begin(); iter != langObjs.end(); ++iter) {
-            if (iter.key() == g_defaultLangCode) {
+            if (iter.key() == g_defaultLangCode || !isSupportedLanguage(iter.key())) {
                 continue;
             }
             Language lang(iter.key());
@@ -285,6 +291,10 @@ void TranslationsModel::reloadLocalFiles()
             langCode = entry.baseName();
             fileType = FileType::Po;
         } else {
+            continue;
+        }
+
+        if (!isSupportedLanguage(langCode)) {
             continue;
         }
 
